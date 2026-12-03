@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// Solo Dani y Cris pueden leer y escribir. Cada uno tiene una ficha en `miembros/{uid}`
+// (el uid es el de su cuenta de Google en Firebase Authentication), que se crea a mano
+// desde la consola de Firebase: así la web puede ser pública sin que nadie más vea los datos.
+//
+// OJO: al publicar estas reglas, la app Android deja de funcionar hasta que también
+// inicie sesión con Google (ver README, «Paso 4»).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function esMiembro() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/miembros/$(request.auth.uid));
+    }
+
+    // Cada uno puede leer su propia ficha (así la app sabe si tiene acceso y quién es),
+    // pero nadie puede crearlas ni cambiarlas desde la app.
+    match /miembros/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Todo lo demás: estancias, tareas, productos, recetas, despensa, lista, menú…
+    match /{coleccion}/{documento=**} {
+      allow read, write: if coleccion != 'miembros' && esMiembro();
+    }
+  }
+}

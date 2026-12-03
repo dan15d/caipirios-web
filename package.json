@@ -1,0 +1,17 @@
+{
+  "name": "caipirios-web",
+  "private": true,
+  "description": "Caipiriños en la web: despensa, compra, menú y tareas de casa",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "emulador": "node scripts/emulador.js",
+    "emulador:limpio": "node scripts/emulador.js --limpio",
+    "datos-prueba": "node scripts/datos-prueba.js",
+    "iconos": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/iconos.ps1",
+    "servidor": "node scripts/servidor.js"
+  },
+  "devDependencies": {
+    "firebase-tools": "15.37.0"
+  }
+}
