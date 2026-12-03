@@ -16,9 +16,11 @@ function vivo(refrescar) {
 // ─── Añadir producto (lista o despensa) ───────────────────────────────────────
 
 /**
- * Buscar y añadir productos de uno en uno sin cerrar el diálogo. Arriba, los habituales
- * (los que más se compran). Tras añadir uno se puede poner su cantidad con un toque.
- * Si no existe, se crea eligiendo su categoría.
+ * Buscar y añadir productos de uno en uno sin cerrar el diálogo. Pensado para el móvil:
+ * ocupa toda la pantalla, con «Listo» arriba a mano y el buscador fijo, para que el
+ * teclado no tape ni el campo ni el aviso de lo último añadido (y su cantidad).
+ * Sin buscar: los habituales como chips para añadirlos de un toque, y debajo todos.
+ * Buscando: primero lo que coincide; crear uno nuevo va al final, salvo si no hay nada.
  *
  * disponibles(): productos que se pueden añadir (los que no están ya)
  * onAnadir(producto) → id del item creado · onCrear(nombre, categoria) → id del item
@@ -26,21 +28,29 @@ function vivo(refrescar) {
  */
 export function anadirProducto({ titulo, disponibles, onAnadir, onCrear, onCantidad, enCasa = () => null }) {
   let consulta = "";
+  let creando = false; // con resultados, las categorías para crear se abren a petición
   let ultimo = null; // { itemId, nombre, cantidad }
   let total = 0;
 
-  const busca = campoBusqueda({ placeholder: "Busca o escribe uno nuevo", onInput: (v) => { consulta = v; pintar(); } });
+  const busca = campoBusqueda({ placeholder: "Busca o escribe uno nuevo", onInput: (v) => { consulta = v; creando = false; pintar(); } });
   const input = busca.querySelector("input");
   const zonaUltimo = h("div");
   const zonaLista = h("div", { class: "dlg-lista" });
 
   const limpiar = () => {
     consulta = "";
+    creando = false;
     input.value = "";
     input.focus();
   };
   const anadir = (p) => {
     ultimo = { itemId: onAnadir(p), nombre: p.name, cantidad: "" };
+    total++;
+    limpiar();
+    pintar();
+  };
+  const crearCon = (nombre, categoria) => {
+    ultimo = { itemId: onCrear(nombre, categoria), nombre, cantidad: "" };
     total++;
     limpiar();
     pintar();
@@ -55,29 +65,36 @@ export function anadirProducto({ titulo, disponibles, onAnadir, onCrear, onCanti
   });
 
   const fila = (p, casa) =>
-    h("button", { type: "button", class: "opcion", onClick: () => anadir(p) },
+    h("button", { type: "button", class: "opcion opcion-anadir", onClick: () => anadir(p) },
       h("span", { class: "flex1" }, nombreConIcono(p)),
-      casa != null ? h("span", { class: "pastilla melocoton" }, casa ? `En casa · ${casa}` : "En casa") : null);
+      casa != null ? h("span", { class: "pastilla melocoton" }, casa ? `En casa · ${casa}` : "En casa") : null,
+      h("span", { class: "opcion-mas" }, icon("add", 20)));
+
+  const cajaCrear = (q) =>
+    h("div", { class: "caja-suave" },
+      h("strong", {}, `Crear «${q}»`),
+      h("span", { class: "ayuda" }, "¿De qué categoría es?"),
+      h("div", { class: "chips" }, CATEGORIAS.map((c) => chip(`${c.icon} ${c.label}`, { onClick: () => crearCon(q, c.id) }))));
 
   function pintarUltimo() {
     if (!ultimo) return poner(zonaUltimo);
     const u = ultimo;
     const otra = !!u.cantidad && !CANTIDADES_RAPIDAS.includes(u.cantidad);
-    const poner = (c) => {
+    const elegir = (c) => {
       u.cantidad = c;
       onCantidad(u.itemId, c);
       pintarUltimo();
     };
-    poner(zonaUltimo, 
-      h("div", { class: "caja-lima" },
-        h("strong", { class: "peq" }, `✓ ${u.nombre} añadido · ¿cantidad?`),
-        h("div", { class: "chips" },
-          CANTIDADES_RAPIDAS.map((c) => chip(c, { seleccionado: u.cantidad === c, onClick: () => poner(u.cantidad === c ? "" : c) })),
+    poner(zonaUltimo,
+      h("div", { class: "anadido" },
+        h("div", { class: "anadido-texto" }, icon("check", 18), h("span", { class: "flex1" }, h("strong", {}, u.nombre), u.cantidad ? ` · ${u.cantidad}` : " añadido")),
+        h("div", { class: "chips chips-fila" },
+          CANTIDADES_RAPIDAS.map((c) => chip(c, { seleccionado: u.cantidad === c, onClick: () => elegir(u.cantidad === c ? "" : c) })),
           chip(otra ? u.cantidad : "Otra…", {
             seleccionado: otra,
             onClick: async () => {
               const c = await pedirCantidad({ nombre: u.nombre, inicial: u.cantidad });
-              if (c != null) poner(c);
+              if (c != null) elegir(c);
             },
           }))),
     );
@@ -91,28 +108,31 @@ export function anadirProducto({ titulo, disponibles, onAnadir, onCrear, onCanti
     const filtrados = ordenadosPor(lista.filter((p) => coincideCon(p.name, q)), (p) => p.name);
     const exacto = todos.find((p) => normalizado(p.name) === normalizado(q));
     const casa = enCasa();
-    const habituales = [...lista].filter((p) => p.vecesComprado > 0).sort((a, b) => b.vecesComprado - a.vecesComprado).slice(0, 8);
     const hijos = [];
 
-    if (q && !exacto) {
-      hijos.push(h("div", { class: "caja-suave" },
-        h("strong", {}, `Crear «${q}»`),
-        h("span", { class: "ayuda" }, "Elige su categoría:"),
-        h("div", { class: "chips" }, CATEGORIAS.map((c) => chip(`${c.icon} ${c.label}`, {
-          onClick: () => {
-            ultimo = { itemId: onCrear(q, c.id), nombre: q, cantidad: "" };
-            total++;
-            limpiar();
-            pintar();
-          },
-        })))));
+    if (!q) {
+      const habituales = [...lista].filter((p) => p.vecesComprado > 0).sort((a, b) => b.vecesComprado - a.vecesComprado).slice(0, 10);
+      if (habituales.length) {
+        hijos.push(
+          h("div", { class: "titulo-seccion" }, "Habituales"),
+          h("div", { class: "chips chips-habituales" }, habituales.map((p) => chip(nombreConIcono(p), { onClick: () => anadir(p) }))),
+          h("div", { class: "titulo-seccion" }, "Todos"),
+        );
+      }
+      hijos.push(filtrados.map((p) => fila(p, casa?.get(p.id))));
+      if (!todos.length) hijos.push(h("p", { class: "ayuda vacio-dlg" }, "Escribe el nombre de un producto para crearlo."));
+      else if (!lista.length) hijos.push(h("p", { class: "ayuda vacio-dlg" }, "Ya está todo añadido. Escribe para crear uno nuevo."));
+    } else {
+      hijos.push(filtrados.map((p) => fila(p, casa?.get(p.id))));
+      if (exacto && !idsDisponibles.has(exacto.id)) hijos.push(h("p", { class: "ayuda vacio-dlg" }, `«${exacto.name}» ya está añadido`));
+      if (!exacto) {
+        if (!filtrados.length || creando) hijos.push(cajaCrear(q));
+        else {
+          hijos.push(h("button", { type: "button", class: "opcion opcion-crear", onClick: () => { creando = true; pintar(); } },
+            h("span", { class: "opcion-mas" }, icon("add", 20)), h("span", { class: "flex1" }, `Crear «${q}»`)));
+        }
+      }
     }
-    if (exacto && !idsDisponibles.has(exacto.id)) hijos.push(h("p", { class: "ayuda", style: { padding: "8px" } }, `«${exacto.name}» ya está añadido`));
-    if (!q && habituales.length) {
-      hijos.push(h("div", { class: "titulo-seccion" }, "Habituales"), habituales.map((p) => fila(p, casa?.get(p.id))), h("div", { class: "titulo-seccion" }, "Todos"));
-    }
-    hijos.push(filtrados.map((p) => fila(p, casa?.get(p.id))));
-    if (!todos.length && !q) hijos.push(h("p", { class: "ayuda", style: { padding: "8px" } }, "Escribe el nombre de un producto para crearlo."));
     poner(zonaLista, ...hijos.flat());
     d.ponerTitulo(total === 0 ? titulo : `${titulo} · ${total}`);
     pintarUltimo();
@@ -120,10 +140,16 @@ export function anadirProducto({ titulo, disponibles, onAnadir, onCrear, onCanti
 
   const d = dialogo({
     titulo,
-    contenido: h("div", { class: "pila" }, busca, zonaUltimo, zonaLista),
-    acciones: [{ texto: "Listo", primario: true, onClick: () => d.cerrar() }],
+    completo: true,
+    botonCerrar: false,
+    clase: "dlg-anadir",
+    contenido: zonaLista,
     alCerrar: () => quitar(),
   });
+  // «Listo» arriba a la derecha, donde llega el pulgar con el teclado abierto
+  d.cabecera.append(h("button", { type: "button", class: "btn btn-primario", onClick: () => d.cerrar() }, "Listo"));
+  // Buscador y último añadido fuera de la zona que se desplaza: siempre a la vista
+  d.cabecera.after(h("div", { class: "dlg-fijo" }, busca, zonaUltimo));
   const quitar = vivo(pintar);
   pintar();
   setTimeout(() => input.focus(), 60);

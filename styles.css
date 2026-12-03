@@ -525,6 +525,31 @@ dialog.dlg-completo .dlg-cuerpo { max-width: var(--ancho); width: 100%; margin: 
 }
 .titulo-seccion { font-size: 0.85rem; font-weight: 500; color: var(--texto-suave); padding: 8px 10px 2px; }
 
+/* Añadir a la lista / a casa: pantalla completa en el móvil, buscador fijo arriba */
+.dlg-fijo { max-width: var(--ancho); width: 100%; margin: 0 auto; padding: 0 16px 6px; display: flex; flex-direction: column; gap: 8px; }
+.dlg-fijo .busca { margin: 0; }
+.dlg-anadir .dlg-cabecera { padding-left: 20px; }
+.dlg-anadir .dlg-cuerpo { padding: 4px 8px 32px; gap: 0; }
+.dlg-anadir .titulo-seccion { padding: 12px 12px 6px; }
+.chips-habituales { padding: 0 8px 4px; }
+.opcion-anadir, .opcion-crear { padding: 8px 8px 8px 12px; gap: 8px; }
+.opcion-mas { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--sup); color: var(--texto); flex: none; }
+.opcion-crear { font-weight: 600; }
+.opcion-crear .opcion-mas { background: var(--lima); color: var(--sobre-lima); }
+.dlg-anadir .caja-suave { margin: 6px 4px; }
+.vacio-dlg { padding: 16px 12px; }
+.anadido { background: var(--lima); color: var(--sobre-lima); border-radius: 18px; padding: 10px 0 10px; display: flex; flex-direction: column; gap: 8px; }
+.anadido-texto { display: flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 0.95rem; }
+.anadido .chip:not(.sel) {
+  background: color-mix(in srgb, var(--sobre-lima) 8%, transparent);
+  border-color: color-mix(in srgb, var(--sobre-lima) 22%, transparent);
+  color: var(--sobre-lima);
+}
+/* Cantidades en una sola fila que se desliza: así el aviso no crece y empuja la lista */
+.chips-fila { flex-wrap: nowrap; overflow-x: auto; padding: 0 14px; scrollbar-width: none; }
+.chips-fila::-webkit-scrollbar { display: none; }
+.chips-fila .chip { flex: none; }
+
 /* ─── Menú ⋮ ─────────────────────────────────────────────────────────────── */
 
 .menu {

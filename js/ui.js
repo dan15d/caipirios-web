@@ -142,14 +142,14 @@ window.addEventListener("popstate", () => {
  * cerrar(). [acciones]: [{ texto, onClick, primario, peligro, disabled }].
  * Devuelve { el, cerrar, cuerpo, pie, ponerAcciones }.
  */
-export function dialogo({ titulo, subtitulo, contenido, acciones = [], completo = false, alCerrar, antesDeCerrar, clase = "" }) {
+export function dialogo({ titulo, subtitulo, contenido, acciones = [], completo = false, botonCerrar = completo, alCerrar, antesDeCerrar, clase = "" }) {
   const d = {};
   const cuerpo = h("div", { class: "dlg-cuerpo" });
   const pie = h("div", { class: "dlg-pie" });
   const cabecera = h(
     "header",
     { class: "dlg-cabecera" },
-    completo ? botonIcono("close", "Cerrar", () => d.intentarCerrar()) : null,
+    botonCerrar ? botonIcono("close", "Cerrar", () => d.intentarCerrar()) : null,
     h("div", { class: "dlg-titulos" }, h("h2", {}, titulo), subtitulo ? h("p", { class: "dlg-subtitulo" }, subtitulo) : null),
   );
   const el = h("dialog", { class: `dlg ${completo ? "dlg-completo" : ""} ${clase}` }, h("div", { class: "dlg-caja" }, cabecera, cuerpo, pie));
