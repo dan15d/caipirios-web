@@ -129,5 +129,9 @@ quién ve la app.
 - **Actualizaciones.** El service worker pide siempre la versión nueva y solo usa la guardada si
   no hay red (o tarda más de 3 s). Si se añade un archivo a `js/`, hay que añadirlo a la lista
   de `sw.js` y subir `VERSION`.
+- **Barra de gestos de Android en la app instalada.** Chrome la pinta con el `theme_color` del
+  manifest, que es uno solo para los dos temas. Está en el oscuro de la app (`#16151b`) para
+  que no salga una franja blanca bajo la barra en tema oscuro; en tema claro esa franja se ve
+  oscura. Los `<meta name="theme-color">` de `index.html` solo colorean la barra de arriba.
 - **Vista de mes en Tareas.** A diferencia de Android, el mes no sale del lunes de la semana: el
   2 de diciembre muestra diciembre aunque esa semana empiece el 30 de noviembre.
